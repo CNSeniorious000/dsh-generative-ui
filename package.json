@@ -167,7 +167,7 @@
     "micromark-util-symbol": "^2.0.1",
     "micromatch": "^4.0.8",
     "minimatch": "^11.0.0",
-    "motion": "^14.0.0",
+    "motion": "^15.0.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.80.0",
     "picomatch": "^4.0.7",
