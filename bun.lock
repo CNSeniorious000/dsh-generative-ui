@@ -5,7 +5,7 @@
     "": {
       "name": "dsh-generative-ui",
       "dependencies": {
-        "@esm.sh/tsx": "^1.5.3",
+        "@esm.sh/tsx": "1.5.3",
         "@unocss/core": "^66.8.1",
         "@unocss/preset-wind4": "^66.8.1",
         "partial-react": "~0.0.10",
@@ -83,6 +83,7 @@
         "pkg-pr-new": "^0.0.95",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
+        "react-dom-19": "npm:react-dom@19.3.1",
         "shiki": "^4.4.3",
         "simple-icons": "^16.33.0",
         "typescript": "^7.0.2",
@@ -90,18 +91,18 @@
       },
       "peerDependencies": {
         "@deepseek-ai/cordis": "^4.0.2 || ^4.0.5-0",
-        "@deepseek-ai/dsh-api-session-controller": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-client-locale": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-client-ui-conversation": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-client-ui-session": "^0.1.5-rc.1 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-client-ui-slots": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-host-webserver": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-llm": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-settings": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
-        "@deepseek-ai/dsh-skill": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0",
+        "@deepseek-ai/dsh-api-session-controller": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-locale": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-conversation": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-session": "^0.1.5-rc.1 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-slots": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-host-webserver": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-llm": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-settings": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
+        "@deepseek-ai/dsh-skill": "^0.1.5-rc.1 || ^0.1.6-0 || ^0.1.7-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.3.0-rc.1",
         "@deepseek-ai/schemastery": "^3.18.2 || ^3.18.5-0",
-        "react": "^18.2.0",
+        "react": "^18.2.0 || ^19.3.1",
       },
       "optionalPeers": [
         "@deepseek-ai/dsh-host-webserver",
@@ -681,6 +682,8 @@
 
     "react-dom": ["react-dom@18.3.1", "", { "dependencies": { "loose-envify": "^1.1.0", "scheduler": "^0.23.2" }, "peerDependencies": { "react": "^18.3.1" } }, "sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw=="],
 
+    "react-dom-19": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
+
     "regex": ["regex@6.1.0", "", { "dependencies": { "regex-utilities": "^2.3.0" } }, "sha512-6VwtthbV4o/7+OaAF9I5L5V3llLEsoPyq9P1JVXkedTP33c7MfCG0/5NOPcSJn0TzXcG9YUrR0gQSWioew3LDg=="],
 
     "regex-recursion": ["regex-recursion@6.0.2", "", { "dependencies": { "regex-utilities": "^2.3.0" } }, "sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg=="],
@@ -802,6 +805,8 @@
     "micromark-extension-math/katex": ["katex@0.16.47", "", { "dependencies": { "commander": "^8.3.0" }, "bin": { "katex": "cli.js" } }, "sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg=="],
 
     "micromatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
+
+    "react-dom-19/scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
 
     "@deepseek-ai/dsh-agent-default-model/@deepseek-ai/schemastery/@deepseek-ai/cosmokit": ["@deepseek-ai/cosmokit@1.8.6", "", {}, "sha512-ZSD/fN52L498LBIOYwjIOlaLv5veY6ZEwI2yzvZUKQtctn0QAPqu8tKdJ+OF5+Tv6NBq1U+wJWH+QI6OGy5EvQ=="],
 

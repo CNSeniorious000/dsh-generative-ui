@@ -20,7 +20,8 @@ const NPM = "https://www.npmjs.com/package/dsh-generative-ui";
 // Not `macaron.im/mindlab/research/…`: that path 301s to the Mind Lab homepage for every user
 // agent, so the original link reads as one to nowhere. The paper itself lives at the new path.
 const UI4A = "https://www.mindlab.im/updates/ui4a-a-component-native-harness-for-generative-ui";
-const INSTALL = "dsh plugin --profile web add dsh-generative-ui";
+const PREVIEW = "https://pkg.pr.new/CNSeniorious000/dsh-generative-ui@main";
+const INSTALL = `dsh plugin --profile web add ${PREVIEW}`;
 
 const page = "mx-auto w-full max-w-[1240px] px-6";
 // `min-w-0` on every grid child: without it a grid item's min-width is its content's, and the
@@ -75,9 +76,9 @@ function Install() {
   return (
     // One signal only: a barely-there wash, no stroke. The palette is the same white at four opacities.
     <div className="flex max-w-full items-center gap-3 rounded-xl bg-white/[0.035] py-2.5 pl-4 pr-1.5">
-      <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
+      <code className="min-w-0 flex-1 break-words font-mono text-[13px]">
         <span className="text-white/25">$</span> <span className="text-white/90">dsh</span> <span className="text-white/55">plugin</span> <span className="text-white/35">--profile</span> <span className="text-white/70">web</span> <span className="text-white/55">add</span>{" "}
-        <span className="text-white/90">dsh-generative-ui</span>
+        <span className="text-white/90">{PREVIEW}</span>
       </code>
       <button type="button" onClick={copy} aria-live="polite" className="shrink-0 rounded-lg px-3 py-1.5 font-sans text-[12px] text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white/85">
         {copied ? "Copied" : "Copy"}

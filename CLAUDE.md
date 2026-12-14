@@ -24,6 +24,8 @@ The rendering stack is `partial-tsx` + `partial-react` + `@esm.sh/tsx`, the same
 
 **This package uses bun** (`bun install` / `bun run build`). dsh's pnpm only governs the profile directory — `dsh plugin --profile web add link:<path>` is dsh forwarding to pnpm, and it does not care how we install our own deps as long as `lib/*.js` exists.
 
+Pin `@esm.sh/tsx` exactly. The build inlines its JavaScript, but the host serves the WASM from the installed dependency. Even a patch update can change the generated imports. The web jobs install a tarball into a fresh profile to exercise both halves together.
+
 `package.json`'s `prepare: bun scripts/build.ts` cannot be removed: installing from git gets you source with no `lib/`, and the plugin then silently fails to load.
 
 ## 1. Layers
@@ -50,11 +52,11 @@ The list moves in **both** directions, which is why the heading no longer promis
 
 It lives in `scripts/platform.ts` as `PLATFORM_MODULES`, and that one list has two consumers: `scripts/build.ts` externalizes exactly these, `scripts/smoke.ts` answers `require()` for exactly these and throws on anything else. They cannot drift apart any more — only the table needs changing.
 
-**Neither `scheduler` nor `react-dom/server` is in the table.** The latter is required for preflight, so it has to be inlined, and **pinned to 18** to match the React bridged in.
+**Neither `scheduler` nor `react-dom/server` is in the table.** Bundle the synchronous browser renderer for each supported React major. Only initialize the one that matches the shell, since both read private React state at module load.
 
-### 2.2 React is 18.3.1, not 19
+### 2.2 The shell supplies React 18 or 19
 
-Measured on the host: `React 18.3.1` — **re-confirmed 2026-08-23** by fetching the shell's own `/assets/index-*.js` and grepping it: exactly one React version string (`"18.3.1"`), and the React 19-only APIs are all absent from the bundle (`useActionState`, `useOptimistic`, `useEffectEvent`, `use(` → 0 each) while the 18 APIs this plugin leans on are present (`useSyncExternalStore` ×4, `forwardRef`, `renderToString`). Repeat with `./scripts/platform-table.sh`'s fetch step if a dsh upgrade ever makes this look doubtful. Generated code reaches the host's **same** React instance through `host-bridge` — a second copy makes hooks fail silently.
+DSH `0.2.2-rc.5` supplies React 18.3.1. DSH `0.3.0-rc.1` supplies React 19.3.1 through `@deepseek-ai/dsh-client-ui-react`. Generated code and the streaming preflight must share the shell's React instance so hooks use the active dispatcher.
 
 Consequences:
 
@@ -182,8 +184,8 @@ ever needs the theme in its selector, the scoping rewrite has to **hoist** it �
 
 See `scripts/build.ts`. All four let the plugin **build fine and blow up at runtime**, with errors far from their cause, which is why `bun run smoke` catches every one of them without opening a browser:
 
-- **`external` lists only the platform table, and mind that bun matches sub-paths too.** Verified 2026-08-23 by removing `bundleReactDomServer` from `plugins:` and rebuilding: `require("react-dom/server")` appears in `lib/client.js` and `renderToString` drops from 4 occurrences (the inlined implementation) to 1 (the call site alone). Put the plugin back and only the two platform modules are required. The one trap in this file that held exactly as written. Listing `react-dom` also externalizes `react-dom/server` — which is **not** in the platform table, so materialization throws `missed the module table`. A plugin that resolves it to an absolute path sidesteps specifier matching. (bun defaults to `--packages bundle`, so unlike tsdown there's no need for a reverse `noExternal`.)
-- **The `browser` resolution condition must be explicit — and today it changes nothing, which is not a reason to drop it.** Measured 2026-08-23: removing `conditions: ["browser"]` and rebuilding produces a **byte-identical** `lib/client.js` (same md5, 295365 bytes, no `require("stream"/"url"/"util")`). The reason is the sibling fix above — `bundleReactDomServer` resolves straight to `server.browser.js` by absolute path, so the one dependency this condition was written for never consults exports conditions at all. It stays as a guard for the next dependency that ships a `browser` export: without it that one silently gets the Node build. `react-dom`'s `exports["./server"]` only points at `server.browser.js` under that condition; otherwise you get the Node build and drag `require("stream"/"url"/"util")` into a browser bundle.
+- **Bun's `external` includes subpaths.** Listing `react-dom` also externalizes `react-dom/server`, which the shell cannot provide. `bundleReactDomServer` intercepts that import and resolves the two synchronous browser renderers by absolute path. The public `server.browser.js` entry also loads the streaming renderer, which checks the exact React patch version on React 19.
+- **Keep `conditions: ["browser"]`.** Other dependencies with conditional exports can otherwise pull in Node modules the shell cannot provide.
 - **`define` away `import.meta.url`.** `@esm.sh/tsx`'s entry reads it. We always pass the wasm path explicitly, so a constant is enough. Measured 2026-08-23 by removing the `define` block and rebuilding, and the consequences are worse than "CJS has no `import.meta`" suggests: the bundle goes **295365 → 616551 bytes**, bun resolves the specifier to **`file:///private/tmp/recover/node…` — the build machine's absolute path, baked into a file shipped to other machines** — and it drags in `require("react/jsx-dev-runtime")`, which is not in the platform table and therefore dies at materialization. The `import.meta` count stays 0 either way, so grepping for it is not how you check this.
 
 **The upstream compiler no longer needs patching around** — `partial-react@0.0.6`

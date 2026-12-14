@@ -59,17 +59,23 @@ import { PLATFORM_MODULES } from "./platform.ts";
 
 const PLUGIN_ID = "dsh-generative-ui";
 
-/**
- * bun's `external` matches subpaths too, so listing `react-dom` (which IS a platform
- * module) also externalizes `react-dom/server` — which is NOT, and would die at
- * materialization with "missed the module table". Resolving it to an absolute path
- * here takes it out of specifier matching entirely, so it gets bundled.
- */
+// The shell provides react-dom, but not its server subpath. partial-react only needs
+// renderToString. The streaming server bundled by server.browser.js also checks the exact
+// React patch version, which belongs to the shell and can change independently of this build.
 const bundleReactDomServer: import("bun").BunPlugin = {
   name: "bundle-react-dom-server",
   setup(build) {
-    const resolved = Bun.resolveSync("react-dom/server.browser.js", resolve(import.meta.dir, ".."));
-    build.onResolve({ filter: /^react-dom\/server$/ }, () => ({ path: resolved }));
+    build.onResolve({ filter: /^react-dom\/server$/ }, () => ({ path: "server", namespace: "preflight" }));
+    build.onResolve({ filter: /^react-dom(-19)?\/legacy$/ }, ({ path }) => {
+      const pkg = path.split("/")[0];
+      const file = pkg === "react-dom" ? "react-dom-server-legacy.browser.production.min.js" : "react-dom-server-legacy.browser.production.js";
+      return { path: resolve(Bun.resolveSync(`${pkg}/package.json`, import.meta.dir), "../cjs", file) };
+    });
+    // Each renderer reads its own major's React internals at module scope. Eager imports break both hosts.
+    build.onLoad({ filter: /.*/, namespace: "preflight" }, () => ({
+      loader: "js",
+      contents: `export const { renderToString } = require("react").version.startsWith("19.") ? require("react-dom-19/legacy") : require("react-dom/legacy")`,
+    }));
   },
 };
 
@@ -93,9 +99,7 @@ const client = await Bun.build({
   target: "browser",
   format: "cjs",
   external: PLATFORM_MODULES,
-  // partial-react's preflight imports `react-dom/server`, whose exports map only routes to
-  // server.browser.js under the `browser` condition — without it the Node build comes in and
-  // drags require("stream"/"url"/"util") into a browser bundle.
+  // Keep Node-only dependencies out of the browser bundle.
   conditions: ["browser"],
   plugins: [bundleReactDomServer],
   // Pinned, because otherwise the bundle depends on the CALLER'S environment. Bun picks the JSX
@@ -112,14 +116,8 @@ const client = await Bun.build({
     // @esm.sh/tsx's entry reads `import.meta.url`, which does not exist in a CJS factory.
     // Only read on the branches taken when no wasm path was passed, and we always pass one.
     "import.meta.url": JSON.stringify("https://dsh-generative-ui.invalid/"),
-    // Hard-coded, not `process.env.NODE_ENV ?? "production"`: `??` only covers an UNSET
-    // variable, and the caller that actually breaks this sets it — `bun test` runs children
-    // with NODE_ENV=test, and one test shells out to a build. That leaves `react-dom/server`
-    // resolving to its DEVELOPMENT build, which reads `ReactDebugCurrentFrame` off the shell's
-    // production React and dies with "cannot read properties of undefined (reading
-    // 'getCurrentStack')" — reported to the model as "your card did not render", on a card that
-    // is fine. A browser bundle we ship is production by definition; nothing here is debuggable
-    // by shipping React's dev build to a reader.
+    // `bun test` runs child builds with NODE_ENV=test. Development builds can read
+    // React internals that the shell's production React does not expose.
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
   banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => {\nvar module = { exports: {} }; var exports = module.exports;`,
@@ -144,6 +142,6 @@ for (const [label, result] of [
 // not carry, and the symptom is an unrelated TypeError blamed on the card that happened to be
 // rendering. Cheap enough to run on every build.
 const clientSource = await Bun.file(`${OUTDIR}/client.js`).text();
-for (const marker of ["react-dom-server.browser.development", 'react/jsx-dev-runtime")']) {
+for (const marker of ["react-dom-server.browser.development", "react-dom-server-legacy.browser.development", 'react/jsx-dev-runtime")']) {
   if (clientSource.includes(marker)) throw new Error(`client bundle carries a React development build (${marker}) — check NODE_ENV handling in this file`);
 }

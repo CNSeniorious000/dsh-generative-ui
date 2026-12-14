@@ -26,12 +26,8 @@ The `ui4a` in that fence is the harness this implements — **UI for Agent**, fr
 
 ## Install
 
-```sh
-dsh plugin --profile web add dsh-generative-ui
-```
-
-Published npm releases carry provenance. To try the latest preview, use the full repository
-path. Replace `main` with a commit SHA to pin a build.
+Use the preview for DSH `0.3.0-rc.1` and `0.2.2-rc.5`. The `0.2.0` npm release targets
+React 18 and can install a mismatched compiler. Replace `main` with a commit SHA to pin a build.
 
 ```sh
 dsh plugin --profile web add https://pkg.pr.new/CNSeniorious000/dsh-generative-ui@main
@@ -60,10 +56,6 @@ actually boots. Verified on a clean machine, the bundle list reads:
   }
 }
 ```
-
-The `dependencies` entry beside it is whatever form you installed — and from the registry that is
-a caret, which on a `0.0.x` version pins exactly: `^0.0.1` matches `0.0.1` and nothing later. Edit
-it to `~0.0.1` if you want patches.
 
 Start `dsh web` and it is there — or restart it if it was already running, since plugins are
 mounted at boot and adding one has no hot-reload.
