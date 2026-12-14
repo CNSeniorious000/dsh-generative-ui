@@ -81,7 +81,7 @@
     "test:shuffled": "sh scripts/test-shuffled.sh ${CHECK_SHUFFLED_RUNS:-20}"
   },
   "dependencies": {
-    "@esm.sh/tsx": "1.5.3",
+    "@esm.sh/tsx": "1.5.4",
     "@unocss/core": "^66.8.1",
     "@unocss/preset-wind4": "^66.8.1",
     "partial-react": "~0.0.10",

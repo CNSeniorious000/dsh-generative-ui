@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
@@ -16,7 +18,32 @@ async function launchUrl(host) {
   throw new Error("DSH did not announce its Web URL");
 }
 
-test("inline cards keep their state across streaming frames and canvases open in the sidebar", async (t) => {
+// Prime Chromium's real HTTP cache before DSH takes over the same origin. Playwright routing disables caching.
+async function cachePreviousCompiler(page) {
+  const path = "/dsh-generative-ui/assets/tsx_bg.wasm";
+  const wasm = await readFile(join(import.meta.dirname, "node_modules/tsx-previous/pkg/tsx_bg.wasm"));
+  let hits = 0;
+  const server = createServer((req, res) => {
+    if (req.url !== path) return res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html>");
+    hits++;
+    res.writeHead(200, { "content-type": "application/wasm", "cache-control": "public, max-age=31536000, immutable" }).end(wasm);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const port = server.address().port;
+    await page.goto(`http://127.0.0.1:${port}`);
+    await page.evaluate(async (path) => {
+      for (let i = 0; i < 2; i++) await (await fetch(path)).arrayBuffer();
+    }, path);
+    assert.equal(hits, 1, "the second request must reuse the cached 1.5.3 binary");
+    return port;
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+test("after a compiler upgrade, inline cards keep state across frames and canvases open in the sidebar", async (t) => {
   const cwd = await mkdtemp(join(import.meta.dirname, "workspace-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const home = join(cwd, "home");
@@ -37,23 +64,32 @@ test("inline cards keep their state across streaming frames and canvases open in
     { insert: [{ id: "card-fixture", name: join(import.meta.dirname, "adapter.mjs") }] },
   ];
   await writeFile(join(profile, "cordis.patch.yml"), JSON.stringify(patch));
-  const host = spawn(process.execPath, [cli, "web", "--no-open", "--host", "127.0.0.1", "--port", "0"], {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1350, height: 950 } });
+  const port = await cachePreviousCompiler(page);
+  const host = spawn(process.execPath, [cli, "web", "--no-open", "--host", "127.0.0.1", "--port", String(port)], {
     cwd,
     env,
     stdio: ["ignore", "pipe", "inherit"],
   });
   const exited = once(host, "exit");
-  let browser;
   try {
     const url = await launchUrl(host);
-    browser = await chromium.launch();
-    const page = await browser.newPage({ locale: "en-US", viewport: { width: 1350, height: 950 } });
+    assert.equal(new URL(url).origin, new URL(page.url()).origin);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    const compiler = page.waitForResponse((res) => res.url().includes("/dsh-generative-ui/assets/tsx_bg"));
     await page.goto(url);
     const input = page.locator('[data-composer-input][contenteditable="true"]').first();
     await input.fill("Show a counter");
     await input.press("Enter");
+    const wasm = await compiler;
+    const hash = createHash("sha256")
+      .update(await wasm.body())
+      .digest("hex");
+    assert.equal(new URL(wasm.url()).pathname, `/dsh-generative-ui/assets/tsx_bg.${hash}.wasm`);
+    assert.match(wasm.headers()["cache-control"], /immutable/);
     const counter = page.getByRole("button", { name: /^Clicks / });
     await counter.click();
     await counter.filter({ hasText: "Clicks 1" }).waitFor();
@@ -71,7 +107,6 @@ test("inline cards keep their state across streaming frames and canvases open in
     await page.getByText("Canvas ready", { exact: true }).waitFor();
     assert.deepEqual(errors, []);
   } finally {
-    await browser?.close();
     host.kill();
     const timeout = setTimeout(() => host.kill("SIGKILL"), 5000).unref();
     await exited;

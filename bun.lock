@@ -5,7 +5,7 @@
     "": {
       "name": "dsh-generative-ui",
       "dependencies": {
-        "@esm.sh/tsx": "1.5.3",
+        "@esm.sh/tsx": "1.5.4",
         "@unocss/core": "^66.8.1",
         "@unocss/preset-wind4": "^66.8.1",
         "partial-react": "~0.0.10",
@@ -274,7 +274,7 @@
 
     "@eslint-community/regexpp": ["@eslint-community/regexpp@4.12.2", "", {}, "sha512-EriSTlt5OC9/7SXkRSCAhfSxxoSUgBm33OH+IkwbdpgoqsSsUg7y3uh+IICI/Qg4BBWr3U2i39RpmycbxMq4ew=="],
 
-    "@esm.sh/tsx": ["@esm.sh/tsx@1.5.3", "", {}, "sha512-e7lKBLOQs++KoMEyuh/eDnZ6I97iQ4ZE89Et7SpZKkUo1bsOJRJwbyfXk6zG7RBaN5vJeKIObbddgjNlRLhjPw=="],
+    "@esm.sh/tsx": ["@esm.sh/tsx@1.5.4", "", {}, "sha512-fmsuCY4tUpCI1bNDdpybPf7AnBKSOqiyiRddEqlX5ze52Sl2AAaMUshZBX/QLDPy0XlJ25DjrXZor1u87f1ORg=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
