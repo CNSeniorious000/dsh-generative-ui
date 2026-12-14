@@ -30,9 +30,14 @@ The `ui4a` in that fence is the harness this implements — **UI for Agent**, fr
 dsh plugin --profile web add dsh-generative-ui
 ```
 
-Published npm releases carry provenance. To try an unreleased commit while preview publishing
-is unavailable for the transferred repository, point the profile at a local checkout — `lib/` is
-built by `prepare`, so the profile does not care that this package uses bun and dsh uses pnpm:
+Published npm releases carry provenance. To try the latest preview, use the full repository
+path. Replace `main` with a commit SHA to pin a build.
+
+```sh
+dsh plugin --profile web add https://pkg.pr.new/CNSeniorious000/dsh-generative-ui@main
+```
+
+For local development, run `bun install` in the checkout to build `lib/` via `prepare`, then link it.
 
 ```sh
 dsh plugin --profile web add link:/path/to/dsh-generative-ui

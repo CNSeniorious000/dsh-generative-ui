@@ -21,4 +21,5 @@ jobs:
       # Everything `check` runs except `loads`, which needs a real dsh binary.
       - run: bun run check:ci
       # Docs forbid bunx/npx/dlx here: pkg-pr-new must run from the lockfile.
-      - run: bun run pkg-pr-new publish --bun --packageManager=bun --commentWithSha
+      # Short links resolve through the repository on npm, which can still point at the previous owner.
+      - run: bun run pkg-pr-new publish --bun --packageManager=bun --commentWithSha --no-compact
