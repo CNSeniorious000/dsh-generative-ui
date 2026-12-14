@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       increment:
-        description: Version increment (retry uses the current version's existing tag)
+        description: Version increment (retry requires unchanged release sources)
         required: true
         type: choice
         default: patch
@@ -24,7 +24,7 @@ permissions:
 
 concurrency:
   group: npm-publish
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
@@ -44,15 +44,14 @@ jobs:
           registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 
-      # The tag may already be public when npm rejects the upload. Rebuild that exact release.
-      - name: Check out the tagged release
+      # Build the dispatch commit for npm provenance. Only this workflow may differ from the tag.
+      - name: Verify the tagged release
         if: inputs.increment == 'retry'
         run: |
           version="$(node -p 'require("./package.json").version')"
           tag="refs/tags/v$version"
           git merge-base --is-ancestor "$tag" HEAD
-          git checkout --detach "$tag"
-          test "$(node -p 'require("./package.json").version')" = "$version"
+          git diff --exit-code --stat "$tag" HEAD -- . ':(exclude).github/workflows/publish.yml'
 
       - run: bun install --frozen-lockfile
       # The bundle is what ships, and a factory that throws on load fails the whole plugin silently.
