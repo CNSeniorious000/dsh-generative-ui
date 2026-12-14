@@ -26,3 +26,28 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: ${{ matrix.command }}
+
+  web:
+    name: DSH ${{ matrix.dsh }} web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: [0.2.2-rc.5, 0.3.0-rc.1]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: bun install --frozen-lockfile
+      # The adapter must import the host's LlmAdapter, independent of the plugin's development dependencies.
+      - name: Install the official host and Chromium
+        run: |
+          cp -R scripts/web "$RUNNER_TEMP/host"
+          cd "$RUNNER_TEMP/host"
+          echo '{"private":true}' > package.json
+          bun add --ignore-scripts --linker hoisted @deepseek-ai/dsh@${{ matrix.dsh }} playwright@1.61.1
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - run: node --test "$RUNNER_TEMP/host/check.mjs"
