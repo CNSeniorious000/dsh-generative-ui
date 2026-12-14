@@ -26,6 +26,8 @@ The `ui4a` in that fence is the harness this implements — **UI for Agent**, fr
 
 ## Install
 
+On DSH `0.3.0-rc.1`, use the preview below. The `0.2.0` npm release targets React 18.
+
 ```sh
 dsh plugin --profile web add dsh-generative-ui
 ```
