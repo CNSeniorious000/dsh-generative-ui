@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       increment:
-        description: Version increment
+        description: Version increment (retry uses the current version's existing tag)
         required: true
         type: choice
         default: patch
@@ -16,6 +16,7 @@ on:
           - preminor
           - premajor
           - prerelease
+          - retry
 
 permissions:
   contents: write
@@ -43,12 +44,23 @@ jobs:
           registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 
+      # The tag may already be public when npm rejects the upload. Rebuild that exact release.
+      - name: Check out the tagged release
+        if: inputs.increment == 'retry'
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          tag="refs/tags/v$version"
+          git merge-base --is-ancestor "$tag" HEAD
+          git checkout --detach "$tag"
+          test "$(node -p 'require("./package.json").version')" = "$version"
+
       - run: bun install --frozen-lockfile
       # The bundle is what ships, and a factory that throws on load fails the whole plugin silently.
       # This is everything `check` runs except `loads`, which needs a real dsh binary.
       - run: bun run check:ci
 
       - name: Bump package version
+        if: inputs.increment != 'retry'
         id: version
         env:
           INCREMENT: ${{ inputs.increment }}
@@ -61,6 +73,7 @@ jobs:
       - run: bun pm pack --dry-run
 
       - name: Commit and tag release
+        if: inputs.increment != 'retry'
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
