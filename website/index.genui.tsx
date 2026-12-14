@@ -15,7 +15,7 @@ import { FirstPaintRace, StreamedHeadline } from "./ui/motion-pieces.tsx";
 import { Fish, Icon } from "./ui/icons.tsx";
 import { CSS } from "./ui/styles.ts";
 
-const REPO = "https://github.com/MindLab-Research/dsh-generative-ui";
+const REPO = "https://github.com/CNSeniorious000/dsh-generative-ui";
 const NPM = "https://www.npmjs.com/package/dsh-generative-ui";
 // Not `macaron.im/mindlab/research/…`: that path 301s to the Mind Lab homepage for every user
 // agent, so the original link reads as one to nowhere. The paper itself lives at the new path.

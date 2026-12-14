@@ -189,10 +189,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MindLab-Research/dsh-generative-ui.git"
+    "url": "git+https://github.com/CNSeniorious000/dsh-generative-ui.git"
   },
-  "homepage": "https://github.com/MindLab-Research/dsh-generative-ui#readme",
-  "bugs": "https://github.com/MindLab-Research/dsh-generative-ui/issues",
+  "homepage": "https://github.com/CNSeniorious000/dsh-generative-ui#readme",
+  "bugs": "https://github.com/CNSeniorious000/dsh-generative-ui/issues",
   "overrides": {
     "js-yaml": "4.3.3"
   }

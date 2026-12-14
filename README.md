@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MindLab-Research/dsh-generative-ui">
+  <a href="https://github.com/CNSeniorious000/dsh-generative-ui">
     <img src="assets/mindlab-project.svg" width="264" height="48" alt="A MindLab project">
   </a>
 </p>
