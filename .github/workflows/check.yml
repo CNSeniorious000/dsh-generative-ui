@@ -49,7 +49,7 @@ jobs:
           bun pm pack --ignore-scripts --filename "$RUNNER_TEMP/host/plugin.tgz"
           cd "$RUNNER_TEMP/host"
           echo '{"private":true}' > package.json
-          bun add --ignore-scripts --linker hoisted @deepseek-ai/dsh@${{ matrix.dsh }} playwright@1.61.1 pnpm@12.29.0
+          bun add --ignore-scripts --linker hoisted @deepseek-ai/dsh@${{ matrix.dsh }} playwright@1.61.1 pnpm@12.29.0 tsx-previous@npm:@esm.sh/tsx@1.5.3
           node node_modules/pnpm/install.js
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
           node node_modules/playwright/cli.js install --with-deps chromium

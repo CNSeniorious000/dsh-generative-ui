@@ -79,6 +79,10 @@ const bundleReactDomServer: import("bun").BunPlugin = {
   },
 };
 
+// The browser caches the compiler for a year. Both halves must name the exact binary paired with the bundled JS.
+const wasm = Bun.file(Bun.resolveSync("@esm.sh/tsx/pkg/tsx_bg.wasm", import.meta.dir));
+const assets = { __TSX_WASM_NAME__: JSON.stringify(`tsx_bg.${Bun.SHA256.hash(await wasm.bytes(), "hex")}.wasm`) };
+
 /**
  * partial-react's runtime imports `./compiler`, whose top-level `import.meta.resolve` is a
  * syntax error inside a CJS factory regardless of whether that branch runs. We ship our own
@@ -88,6 +92,7 @@ const node = await Bun.build({
   entrypoints: ["src/index.ts"],
   outdir: OUTDIR,
   target: "node",
+  define: assets,
   format: "esm",
   external: ["@deepseek-ai/*"],
   naming: "[dir]/[name].[ext]",
@@ -113,6 +118,7 @@ const client = await Bun.build({
   // showed: the bundle was fine right after a build and broken right after a test.
   jsx: { runtime: "automatic", development: false },
   define: {
+    ...assets,
     // @esm.sh/tsx's entry reads `import.meta.url`, which does not exist in a CJS factory.
     // Only read on the branches taken when no wasm path was passed, and we always pass one.
     "import.meta.url": JSON.stringify("https://dsh-generative-ui.invalid/"),
