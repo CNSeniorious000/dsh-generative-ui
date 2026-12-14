@@ -24,6 +24,8 @@ The rendering stack is `partial-tsx` + `partial-react` + `@esm.sh/tsx`, the same
 
 **This package uses bun** (`bun install` / `bun run build`). dsh's pnpm only governs the profile directory — `dsh plugin --profile web add link:<path>` is dsh forwarding to pnpm, and it does not care how we install our own deps as long as `lib/*.js` exists.
 
+Pin `@esm.sh/tsx` exactly. The build inlines its JavaScript, but the host serves the WASM from the installed dependency. Even a patch update can change the generated imports. The web jobs install a tarball into a fresh profile to exercise both halves together.
+
 `package.json`'s `prepare: bun scripts/build.ts` cannot be removed: installing from git gets you source with no `lib/`, and the plugin then silently fails to load.
 
 ## 1. Layers

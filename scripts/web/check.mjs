@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
@@ -16,16 +16,18 @@ async function launchUrl(host) {
   throw new Error("DSH did not announce its Web URL");
 }
 
-test("inline cards keep their state across streaming frames and canvases open in the sidebar", async () => {
+test("inline cards keep their state across streaming frames and canvases open in the sidebar", async (t) => {
   const cwd = await mkdtemp(join(import.meta.dirname, "workspace-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
   const home = join(cwd, "home");
+  const env = { ...process.env, DSH_HOME: home, AGENTS_HOME: join(cwd, "agents") };
+  const cli = join(import.meta.dirname, "node_modules/@deepseek-ai/dsh/lib/bin.js");
+  // A link would use the build's locked dependencies and hide compiler JS/WASM mismatches.
+  execFileSync(process.execPath, [cli, "plugin", "--profile", "web", "add", join(import.meta.dirname, "plugin.tgz"), "--ignore-scripts"], { cwd, env, stdio: "inherit" });
   const profile = join(home, "profiles/web");
   const canvases = join(cwd, ".dsh/ui4a/canvases");
   await mkdir(canvases, { recursive: true });
   await writeFile(join(canvases, "Example.ui4a.tsx"), "export default function Example(){return <strong>Canvas ready</strong>}");
-  await mkdir(join(profile, "node_modules"), { recursive: true });
-  await symlink(process.cwd(), join(profile, "node_modules/dsh-generative-ui"));
-  await writeFile(join(profile, "package.json"), JSON.stringify({ private: true, dsh: { profile: { bundles: ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "dsh-generative-ui"] } } }));
   const patch = [
     ...["session-title-llm", "llm-deepseek", "llm-deepseek-account", "llm-pi-ai"].map((id) => ({ id, disabled: true })),
     { id: "directory-picker", name: "@deepseek-ai/dsh-host-directory-picker-browse" },
@@ -35,9 +37,9 @@ test("inline cards keep their state across streaming frames and canvases open in
     { insert: [{ id: "card-fixture", name: join(import.meta.dirname, "adapter.mjs") }] },
   ];
   await writeFile(join(profile, "cordis.patch.yml"), JSON.stringify(patch));
-  const host = spawn(process.execPath, [join(import.meta.dirname, "node_modules/@deepseek-ai/dsh/lib/bin.js"), "web", "--no-open", "--host", "127.0.0.1", "--port", "0"], {
+  const host = spawn(process.execPath, [cli, "web", "--no-open", "--host", "127.0.0.1", "--port", "0"], {
     cwd,
-    env: { ...process.env, DSH_HOME: home, AGENTS_HOME: join(cwd, "agents") },
+    env,
     stdio: ["ignore", "pipe", "inherit"],
   });
   const exited = once(host, "exit");
@@ -74,6 +76,5 @@ test("inline cards keep their state across streaming frames and canvases open in
     const timeout = setTimeout(() => host.kill("SIGKILL"), 5000).unref();
     await exited;
     clearTimeout(timeout);
-    await rm(cwd, { recursive: true, force: true });
   }
 });
