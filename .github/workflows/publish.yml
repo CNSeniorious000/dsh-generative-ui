@@ -36,6 +36,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A queued run keeps its dispatch SHA even if the preceding release advanced the branch.
+      - name: Reject stale release requests
+        run: |
+          if [[ "$(git ls-remote --refs origin "$GITHUB_REF" | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "::error::The release ref changed while queued. Dispatch again from the current tip."
+            exit 1
+          fi
+
       - uses: oven-sh/setup-bun@v2
 
       - uses: actions/setup-node@v7
@@ -82,7 +90,7 @@ jobs:
           git add package.json
           git commit -m "release v${VERSION}"
           git tag "$TAG"
-          git push origin "HEAD:${GITHUB_REF_NAME}" "$TAG"
+          git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "$TAG"
 
       - name: Pack package
         id: pack
