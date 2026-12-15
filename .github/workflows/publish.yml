@@ -39,7 +39,9 @@ jobs:
       # A queued run keeps its dispatch SHA even if the preceding release advanced the branch.
       - name: Reject stale release requests
         run: |
-          if [[ "$(git ls-remote --refs origin "$GITHUB_REF" | cut -f1)" != "$GITHUB_SHA" ]]; then
+          git fetch --no-tags origin "$GITHUB_REF"
+          tip="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          if [[ "$tip" != "$(git rev-parse --verify "${GITHUB_SHA}^{commit}")" ]]; then
             echo "::error::The release ref changed while queued. Dispatch again from the current tip."
             exit 1
           fi
