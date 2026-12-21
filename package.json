@@ -168,7 +168,7 @@
     "micromatch": "^4.0.8",
     "minimatch": "^11.0.0",
     "motion": "^15.0.0",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.80.0",
     "picomatch": "^4.0.7",
     "pkg-pr-new": "^0.0.96",
