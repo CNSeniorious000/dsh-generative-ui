@@ -42,13 +42,28 @@ One npm package, two exports (`.` and `./client`), declared through `package.jso
 
 Everything here was **measured**, not read out of a doc. Read it before changing anything; it saves a whole round of re-deriving.
 
-### 2.1 The shared platform module table holds 11 entries, and it does not only shrink
+### 2.1 The plugin shares 11 modules with the host
 
 `react` / `react/jsx-runtime` / `react-dom` / `react-dom/client` / `@deepseek-ai/cordis` / `zod` / `@tanstack/react-virtual` / `@deepseek-ai/dsh-client-store` / `dsh-client-ui-slots` / `dsh-client-ui-primitives` / `dsh-client-ui-dockkit`
 
-The list moves in **both** directions, which is why the heading no longer promises one. rc.7 also had `dsh-client-web-react` / `dsh-client-ui-attachment` / `dsh-client-schema-form`; rc.8 dropped them and left 7; 0.2.1-rc.3 (measured 2026-10-26 off a running shell bundle) is back to 11, the four additions being `zod`, `@tanstack/react-virtual`, `dsh-client-store` and `dsh-client-ui-dockkit`. **So re-check it on every dsh upgrade**: listed = resolved at runtime via `require()` to the host's singleton; not listed = bundled into our own output; **listed but absent from the host = the `require()` fails and the whole client dies**. A *missing* entry fails the other way — silently, as a second copy of a host singleton — which is how our list sat four short from rc.2 without anything anywhere saying so. Inlining is what would hurt: two `dsh-client-store` copies do not share state. Measured, so the fix costs nothing today: building with the 7-entry list and with the 11-entry one produces a **byte-identical** `lib/client.js` and `lib/index.js`, because nothing in the dependency tree imports the four.
+The list can grow or shrink. rc.7 also had `dsh-client-web-react` / `dsh-client-ui-attachment` / `dsh-client-schema-form`; rc.8 dropped them and left 7; 0.2.1-rc.3 (measured 2026-10-26 off a running shell bundle) is back to 11, the four additions being `zod`, `@tanstack/react-virtual`, `dsh-client-store` and `dsh-client-ui-dockkit`. **So re-check it on every dsh upgrade**: listed = resolved at runtime via `require()` to the host's singleton; not listed = bundled into our own output; **listed but absent from the host = the `require()` fails and the whole client dies**. A *missing* entry fails the other way — silently, as a second copy of a host singleton — which is how our list sat four short from rc.2 without anything anywhere saying so. Inlining is what would hurt: two `dsh-client-store` copies do not share state. Measured, so the fix costs nothing today: building with the 7-entry list and with the 11-entry one produces a **byte-identical** `lib/client.js` and `lib/index.js`, because nothing in the dependency tree imports the four.
 
-**Re-checking it is one command: `./scripts/platform-table.sh`** — verified 2026-10-26 against dsh 0.2.1-rc.3, printing "platform table matches (11 entries)". The table is **not in any installed package** (75 `@deepseek-ai` packages here, not one contains the string `"react/jsx-runtime"`, and `dsh-client-web` is not among them); it is compiled into the shell's own frontend bundle, so the script serves the app and fetches that bundle. Two host moves broke the probe silently before this was found, and both are handled now: the printed URL carries a `?token=` that answers **303** to a cookie a bare GET does not have (a bare GET answers 404), and the bundle is named by a plain `assets/index-*.js` string rather than a `src=` attribute. It exits 1 on a mismatch and **2 when the probe itself cannot read the bundle** — the first version reported "matches" with both sides empty because `rg` was not on the script's PATH.
+`./scripts/platform-table.sh` reads the single table in the 0.2 Web shell. DSH `0.3.0-rc.1` and `0.4.0-rc.1` split it across the shell (Cordis, Zod and the client store), `dsh-client-ui-react` (four React entries and React Virtual), and the slots, primitives and dockkit plugins. Scanning the shell alone misses eight entries.
+
+**Web CI** runs `scripts/web/check.mjs` once per `jobs.web.strategy.matrix.dsh` value in `.github/workflows/check.yml`. Each job installs `@deepseek-ai/dsh@${{ matrix.dsh }}` in its own `$RUNNER_TEMP/host`. Streaming a card exercises the chat snapshot path. Opening a canvas exercises both registrations in `sidebar.right.pane.tab`, still keyed and session-scoped on `0.4.0-rc.1`.
+
+**Manual module check.** In a disposable checkout, follow the `web` job for each of `0.2.2-rc.5`, `0.3.0-rc.1` and `0.4.0-rc.1`, substituting that version for `${{ matrix.dsh }}`. Run this extra step at the repo root after `bun install --frozen-lockfile` and before `bun pm pack --ignore-scripts`. The temporary client throws on a missing or unstable export, so the Chromium test cannot render its card. All 11 passed on each host. Check the host providers separately for additions.
+
+```sh
+bun -e '
+import { PLATFORM_MODULES } from "./scripts/platform.ts"
+const file = Bun.file("lib/client.js"), code = await file.text(), start = "factory: (require) => {"
+if (code.split(start).length !== 2) throw Error("Check the client factory wrapper")
+const probe = `for (const id of ${JSON.stringify(PLATFORM_MODULES)}) { const value = require(id); if (value == null || value !== require(id)) throw Error(id) }`
+await Bun.write(file, code.replace(start, start + probe))'
+```
+
+**Config updates.** `test/host-compat.test.ts` simulates the owning fiber's `loader/volatile-update(paths: readonly (readonly string[])[])` event. Separately, in a temporary `0.4.0-rc.1` profile, we toggled `allowExec` off and on via `settings/update` using each revision from `settings/describe`. In the same server process, an authenticated `GET /dsh-generative-ui/exec` without `cwd` returned 400 (missing argument), 404 (route removed), then 400 again. The Web CI fixture leaves settings alone.
 
 It lives in `scripts/platform.ts` as `PLATFORM_MODULES`, and that one list has two consumers: `scripts/build.ts` externalizes exactly these, `scripts/smoke.ts` answers `require()` for exactly these and throws on anything else. They cannot drift apart any more — only the table needs changing.
 
@@ -56,7 +71,7 @@ It lives in `scripts/platform.ts` as `PLATFORM_MODULES`, and that one list has t
 
 ### 2.2 The shell supplies React 18 or 19
 
-DSH `0.2.2-rc.5` supplies React 18.3.1. DSH `0.3.0-rc.1` supplies React 19.3.1 through `@deepseek-ai/dsh-client-ui-react`. Generated code and the streaming preflight must share the shell's React instance so hooks use the active dispatcher.
+DSH `0.2.2-rc.5` supplies React 18.3.1. DSH `0.3.0-rc.1` and `0.4.0-rc.1` supply React 19.3.1 through `@deepseek-ai/dsh-client-ui-react`. Generated code and the streaming preflight must share the shell's React instance so hooks use the active dispatcher.
 
 Consequences:
 
