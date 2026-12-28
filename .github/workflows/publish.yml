@@ -128,8 +128,8 @@ jobs:
       # npm validates the CALLING workflow rather than the one running `npm publish`; that is only
       # a mismatch for `workflow_call`, which this file does not use.
       #
-      # --provenance is not passed: with trusted publishing the CLI attaches provenance by default.
-      # --access public is still required for the first publish of a new package name.
+      # Require provenance even if npm falls back to another auth method. At the default
+      # log level an OIDC exchange failure can surface only as a misleading E404 on upload.
       #
       # The package name now EXISTS on npm and a trusted publisher is attached, which is the one
       # thing OIDC could not bootstrap itself (npm/cli#8544 — first publish was left out of the
@@ -141,4 +141,4 @@ jobs:
       # OIDC exchange, so wiring it to an unset secret would silently disable trusted publishing
       # while still appearing to work.
       - name: Publish package
-        run: npm publish --access public "${{ steps.pack.outputs.tarball }}"
+        run: npm publish --access public --provenance --loglevel=verbose "${{ steps.pack.outputs.tarball }}"
