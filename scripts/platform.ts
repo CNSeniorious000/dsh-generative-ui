@@ -1,5 +1,5 @@
 /**
- * The shell's frozen module table (`packages/client/web/src/platform.ts`).
+ * The shared modules the Web host makes available to the client factory.
  *
  * One list, two consumers that must agree: `build.ts` externalizes exactly these, and
  * `smoke.ts` answers `require()` for exactly these and throws on anything else. Kept apart they
@@ -9,8 +9,7 @@
  *
  * No `scheduler`, no `react-dom/server` — both get bundled.
  *
- * Eleven entries, measured 2026-10-26 off a running dsh 0.2.1-rc.3 shell bundle. The 7-entry
- * list this used to hold was real at rc.8 and has since grown back; a missing entry does not
- * fail loudly, it silently bundles a second copy of a host singleton.
+ * All 11 resolved through the factory's require in Chromium on DSH 0.2.2-rc.5, 0.3.0-rc.1
+ * and 0.4.0-rc.1. Since 0.3 the shell and client plugins supply them together (CLAUDE.md §2.1).
  */
 export const PLATFORM_MODULES = ["react", "react/jsx-runtime", "react-dom", "react-dom/client", "@deepseek-ai/cordis", "zod", "@tanstack/react-virtual", "@deepseek-ai/dsh-client-store", "@deepseek-ai/dsh-client-ui-slots", "@deepseek-ai/dsh-client-ui-primitives", "@deepseek-ai/dsh-client-ui-dockkit"];
