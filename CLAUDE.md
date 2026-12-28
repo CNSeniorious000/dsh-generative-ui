@@ -50,9 +50,20 @@ The list can grow or shrink. rc.7 also had `dsh-client-web-react` / `dsh-client-
 
 `./scripts/platform-table.sh` reads the single table in the 0.2 Web shell. DSH `0.3.0-rc.1` and `0.4.0-rc.1` split it across the shell (Cordis, Zod and the client store), `dsh-client-ui-react` (four React entries and React Virtual), and the slots, primitives and dockkit plugins. Scanning the shell alone misses eight entries.
 
-For these hosts, use the Web fixture in `scripts/web/check.mjs`. In a temporary build, pass the literal `PLATFORM_MODULES` array into the `lib/client.js` factory and check `const value = require(id)` followed by `value != null && value === require(id)` for each entry. All 11 resolved to stable exports in Chromium on `0.2.2-rc.5`, `0.3.0-rc.1` and `0.4.0-rc.1`. This checks the modules we externalize. Check the host providers separately for additions.
+**Web CI** runs `scripts/web/check.mjs` once per `jobs.web.strategy.matrix.dsh` value in `.github/workflows/check.yml`. Each job installs `@deepseek-ai/dsh@${{ matrix.dsh }}` in its own `$RUNNER_TEMP/host`. Streaming a card exercises the chat snapshot path. Opening a canvas exercises both registrations in `sidebar.right.pane.tab`, still keyed and session-scoped on `0.4.0-rc.1`.
 
-On `0.4.0-rc.1`, the fixture also exercised `uiConversation.binding(binding).target("chat").getSnapshot()` through streamed frames and `sidebar.right.pane.tab` through the canvas browser and body. The seat remains keyed and session-scoped. Cordis still declares `loader/volatile-update(paths: readonly (readonly string[])[])` on the owning fiber after the config update. Our listener rereads `allowExec` and ignores the path list.
+**Manual module check.** In a disposable checkout, follow the `web` job for each of `0.2.2-rc.5`, `0.3.0-rc.1` and `0.4.0-rc.1`, substituting that version for `${{ matrix.dsh }}`. Run this extra step at the repo root after `bun install --frozen-lockfile` and before `bun pm pack --ignore-scripts`. The temporary client throws on a missing or unstable export, so the Chromium test cannot render its card. All 11 passed on each host. Check the host providers separately for additions.
+
+```sh
+bun -e '
+import { PLATFORM_MODULES } from "./scripts/platform.ts"
+const file = Bun.file("lib/client.js"), code = await file.text(), start = "factory: (require) => {"
+if (code.split(start).length !== 2) throw Error("Check the client factory wrapper")
+const probe = `for (const id of ${JSON.stringify(PLATFORM_MODULES)}) { const value = require(id); if (value == null || value !== require(id)) throw Error(id) }`
+await Bun.write(file, code.replace(start, start + probe))'
+```
+
+**Config updates.** `test/host-compat.test.ts` simulates the owning fiber's `loader/volatile-update(paths: readonly (readonly string[])[])` event. Separately, in a temporary `0.4.0-rc.1` profile, we toggled `allowExec` off and on via `settings/update` using each revision from `settings/describe`. In the same server process, an authenticated `GET /dsh-generative-ui/exec` without `cwd` returned 400 (missing argument), 404 (route removed), then 400 again. The Web CI fixture leaves settings alone.
 
 It lives in `scripts/platform.ts` as `PLATFORM_MODULES`, and that one list has two consumers: `scripts/build.ts` externalizes exactly these, `scripts/smoke.ts` answers `require()` for exactly these and throws on anything else. They cannot drift apart any more — only the table needs changing.
 
