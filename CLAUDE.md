@@ -56,7 +56,7 @@ It lives in `scripts/platform.ts` as `PLATFORM_MODULES`, and that one list has t
 
 ### 2.2 The shell supplies React 18 or 19
 
-DSH `0.2.2-rc.5` supplies React 18.3.1. DSH `0.3.0-rc.1` supplies React 19.3.1 through `@deepseek-ai/dsh-client-ui-react`. Generated code and the streaming preflight must share the shell's React instance so hooks use the active dispatcher.
+DSH `0.2.2-rc.5` supplies React 18.3.1. DSH `0.3.0-rc.1` and `0.4.0-rc.1` supply React 19.3.1 through `@deepseek-ai/dsh-client-ui-react`. Generated code and the streaming preflight must share the shell's React instance so hooks use the active dispatcher.
 
 Consequences:
 

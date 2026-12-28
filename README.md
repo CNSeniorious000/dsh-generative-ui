@@ -26,7 +26,7 @@ The `ui4a` in that fence is the harness this implements — **UI for Agent**, fr
 
 ## Install
 
-Use the preview for DSH `0.3.0-rc.1` and `0.2.2-rc.5`. The `0.2.0` npm release targets
+Use the preview for DSH `0.4.0-rc.1`, `0.3.0-rc.1`, and `0.2.2-rc.5`. The `0.2.0` npm release targets
 React 18 and can install a mismatched compiler. Replace `main` with a commit SHA to pin a build.
 
 ```sh
