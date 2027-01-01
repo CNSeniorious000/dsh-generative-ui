@@ -195,6 +195,6 @@
   "homepage": "https://github.com/CNSeniorious000/dsh-generative-ui#readme",
   "bugs": "https://github.com/CNSeniorious000/dsh-generative-ui/issues",
   "overrides": {
-    "js-yaml": "4.3.3"
+    "js-yaml": "4.4.0"
   }
 }
